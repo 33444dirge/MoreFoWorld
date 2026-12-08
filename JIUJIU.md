@@ -1,49 +1,17 @@
-# jiujiu 重生修复源码
+# MoreFoWorld 1.16.0-jiujiu-respawnfix3（测试服线）
 
-基线为 HSGamer/MoreFoWorld 的 `1.16.0` 标签，提交
-`b0a9186db0638727bed98ae8e8b4dae63d7046e9`，服务端版本保持 `26.2`。
-完整上游源码保留，修改直接落在 `RespawnListener.java`，没有引入反编译目录或原插件二进制依赖。
+来源：33444dirge/MoreFoWorld，jiujiu 分支 a417406；保留本地已运行 respawnfix2 的 EntityAddToWorldEvent 兼容。已核对 2026-12-08 远端：master e9267e1 已转向26.3，故本次继续26.2分线；仅移植上游273006c的Canvas可选卸载桥接以避免重复API覆盖。不是26.3全量移植。
 
-对齐参考：`MoreFoWorld-1.16.0-jiujiu-respawnfix1.jar`。
-SHA-256：`437a7c1cca274f06be8bed14a07f80ef214ed1f4124d99b96ab6be07b30c1031`。
-与本地原版 `MoreFoWorld-1.16.0-all.jar` 比较 ZIP 条目内容，仅重生监听器、
-其新增的 `Pending` / `Target` 类和插件版本号有变化。
+目标：Shiroha/Folia 26.2-DEV-f44c27e、Java25、MythicDungeons 2.0.1-SNAPSHOT的已核对公开API。普通世界规则、传送门与命令沿用原功能。新增dungeon-respawn.yml控制可选兼容；仅活动副本接管死亡，不接管奖励/背包/生命结算。
 
-## 行为
+副本死亡先暂存完整原生RespawnConfig（包含forced标记）并写入玩家PDC恢复标记，再临时指定副本检查点（生命耗尽用MD入本前位置）。Shiroha PostPlayerRespawnEvent恢复原重生点，并在MD未收到兼容事件时转发其公开Folia完成方法；玩家实体线程至少1tick后teleportAsync精确校正。退出/断线/停用取消待执行任务；重进/热加载恢复未清理标记。持久化标记只记录原生坐标与设置，不写背包或世界数据。接口不兼容时不启用可选模块并记录错误。
 
-- 死亡时记录重生目标，收到服务端重生完成事件后，在玩家实体调度器延迟一 tick 执行。
-- 床和重生锚优先；在重生完成后重新检查有效位置，避免失效床阻止世界重生回退。
-- 相同请求只调度一次；再次死亡、退出、实体退休和插件停用会清理旧请求与任务。
-- 等待期间只保存世界 UUID 和坐标，检查无效坐标、目标世界卸载和传送失败。
-
-此版本与参考 JAR 一样，需要提供
-`me.earthme.luminol.api.entity.player.PostPlayerRespawnEvent`
-及 `Player.getRespawnLocation(boolean)` 的 Luminol/Shiroha 服务端。
-不能直接视作原生 Folia 通用版本。未执行真实服务端启动或多人在线测试。
-
-## 构建
-
-需要 JDK 25、Folia 26.2 开发包，以及对应的 Luminol/Shiroha API。
-上游默认的 `26.2.local-SNAPSHOT` 开发包和 Canvas 快照仓库目前无法正常下载，
-可通过参数使用已发布的开发包和本地 Canvas API；这些 API 都不会打包进插件。
-Canvas API 用于上游已有的异步世界卸载方法。
+构建：Gradle Wrapper / Java25。dependencies/MythicDungeons-api.jar是用户本机原插件输入，仅供compile/test，未修改、未打入成品，不能作为本插件源码或安装成果；GitHub不上传该JAR，使用者自行提供合法副本。源码ZIP可含该必要输入。源码及测试须读取匹配核心的shiroha-api与shiroha-server；可由参数指定，不改JAR字节码。
 
 ```powershell
-.\gradlew.bat clean build `
-  "-PfoliaDevBundleVersion=26.2.build.7-beta" `
-  "-PcanvasApiJar=D:/deps/canvas-api.jar" `
-  "-PrespawnApiJar=D:/deps/shiroha-api-26.2-SNAPSHOT.jar" `
-  "-PbuildOutputDir=D:/build/MoreFoWorld"
+.\gradlew.bat clean build "-PfoliaDevBundleVersion=26.2.build.7-beta" "-PrespawnApiJar=D:/deps/shiroha-api.jar" "-PtargetServerJar=D:/deps/shiroha-server.jar"
 ```
 
-验证使用的 Canvas API 来自 `canvas-build.866.jar` 中内嵌的
-`canvas-api-26.1.2.build.866-stable.jar`；重生 API 为 Shiroha 26.2。
-Windows 中文路径下测试工作进程存在参数文件编码问题，可按上例使用纯英文输出路径。
-产物为输出目录下 `libs/MoreFoWorld-1.16.0-jiujiu-respawnfix1-all.jar`。
+Windows测试运行依赖路径请使用ASCII目录，避免Java测试工作进程参数文件中文路径失效。shadowJar产物为build/libs/MoreFoWorld-1.16.0-jiujiu-respawnfix3-all.jar，部署统一命名MoreFoWorld.jar；其余无all的薄JAR不是安装成果。
 
-## 验证结果
-
-完整源码 `clean build` 通过，14 项重生回归测试通过。
-将编译产物和参考 JAR 的三个重生类转换为 ASM 指令文本，忽略调试信息和栈帧后，
-`RespawnListener`、`RespawnListener$Pending`、`RespawnListener$Target` 全部一致，
-包括事件注解、调度逻辑、错误处理与日志文本。整个 JAR 并非逐字节相同。
+范围：作者维护分支加本次源码修改，非MythicDungeons作者源码。已编译及18项回归测试通过，同核心隔离服协议角色已验证连续死亡同实例重生、生命耗尽退出、原个人重生点恢复、7件测试物品与12级经验在剩余生命复活时保留。协议数据使用26.1结构并声明26.2协议776，已成功解码该范围；不等于真人画面/全部客户端交互或高并发验收。测试服最终加载与真人复测另见部署测试说明，不混入本源码工程。

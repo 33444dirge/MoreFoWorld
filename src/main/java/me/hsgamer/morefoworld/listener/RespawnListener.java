@@ -3,7 +3,7 @@ package me.hsgamer.morefoworld.listener;
 import io.github.projectunified.minelib.plugin.base.BasePlugin;
 import io.github.projectunified.minelib.plugin.listener.ListenerComponent;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import me.earthme.luminol.api.entity.player.PostPlayerRespawnEvent;
+import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import me.hsgamer.morefoworld.config.RespawnConfig;
 import me.hsgamer.morefoworld.config.WorldSpawnConfig;
 import org.bukkit.Bukkit;
@@ -79,9 +79,10 @@ public class RespawnListener implements ListenerComponent {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onPostRespawn(PostPlayerRespawnEvent event) {
-        if (!active) return;
-        Player player = event.getPlayer();
+    public void onAddedToWorld(EntityAddToWorldEvent event) {
+        // Shiroha's regionized respawn re-adds the live player to the destination
+        // world. Ordinary spawns and transfers have no pending death request.
+        if (!active || !(event.getEntity() instanceof Player player) || player.isDead()) return;
         UUID id = player.getUniqueId();
         Pending request = pending.get(id);
         if (request == null || !request.scheduled.compareAndSet(false, true)) return;
@@ -160,7 +161,7 @@ public class RespawnListener implements ListenerComponent {
     }
 
     // Waiting requests retain coordinates, not worlds or players.
-    private record Target(UUID world, double x, double y, double z, float yaw, float pitch) {
+    static record Target(UUID world, double x, double y, double z, float yaw, float pitch) {
         static Target of(Location location) {
             return new Target(location.getWorld().getUID(), location.getX(), location.getY(), location.getZ(),
                     location.getYaw(), location.getPitch());

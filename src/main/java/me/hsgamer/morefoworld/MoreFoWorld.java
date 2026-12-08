@@ -13,6 +13,7 @@ import me.hsgamer.morefoworld.initializer.WorldInitializer;
 import me.hsgamer.morefoworld.listener.PortalListener;
 import me.hsgamer.morefoworld.listener.RespawnListener;
 import me.hsgamer.morefoworld.listener.SpawnListener;
+import me.hsgamer.morefoworld.listener.DungeonRespawnSupport;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
@@ -33,6 +34,7 @@ public final class MoreFoWorld extends BasePlugin {
                 new DebugComponent(this),
                 new PortalListener(this),
                 new RespawnListener(this),
+                new DungeonRespawnSupport(this),
                 new SpawnListener(this),
                 new PaperCommandManager(this, (sender, exception) -> MessageUtils.sendMessage(sender.getSender(), "&c" + exception.getMessage())),
                 CanvasWorldInitializer.isAvailable() ? new CanvasWorldInitializer() : new FoliaWorldInitializer()

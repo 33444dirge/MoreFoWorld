@@ -8,7 +8,7 @@ plugins {
 }
 
 group = 'me.hsgamer'
-version = '1.16.0-jiujiu-respawnfix1'
+version = '1.16.0-jiujiu-respawnfix3'
 def snapshot = false
 description = 'A preference world manager for Folia'
 
@@ -63,15 +63,18 @@ configurations.configureEach {
 }
 
 dependencies {
+    // The 26.2 Folia bundle leaves this transitive version blank.
+    constraints { implementation 'net.kyori:adventure-text-serializer-ansi:5.2.0' }
+    // Optional API only. Never shade the server's MythicDungeons implementation.
+    compileOnly files('dependencies/MythicDungeons-api.jar')
+    testImplementation files('dependencies/MythicDungeons-api.jar')
+    testRuntimeOnly files(providers.gradleProperty('targetServerJar').getOrElse('dependencies/shiroha-server-test.jar'))
     paperweight.foliaDevBundle(providers.gradleProperty('foliaDevBundleVersion').getOrElse("${serverVersion}.local-SNAPSHOT"))
 
-    if (providers.gradleProperty('canvasApiJar').isPresent()) {
-        compileOnly files(providers.gradleProperty('canvasApiJar').get())
-    } else {
-        compileOnly("io.canvasmc.canvas:canvas-api:1.21.11-R0.1-SNAPSHOT")
-    }
+    // Preserve Canvas support with upstream's erased Consumer bridge, so its
+    // duplicate Bukkit API cannot shadow the actual Shiroha/Folia API.
 
-    // Luminol/Shiroha API providing PostPlayerRespawnEvent; never bundled.
+    // Optional target API for compile/test only; the arrival hook is a Paper event.
     if (providers.gradleProperty('respawnApiJar').isPresent()) {
         compileOnly files(providers.gradleProperty('respawnApiJar').get())
         testImplementation files(providers.gradleProperty('respawnApiJar').get())
@@ -107,6 +110,9 @@ assemble {
 
 test {
     useJUnitPlatform()
+    // paperweight's mapped server is compile-only; codec regression tests also
+    // execute the target NMS record, without bundling it into the plugin.
+    classpath += sourceSets.main.compileClasspath
 }
 
 shadowJar {
