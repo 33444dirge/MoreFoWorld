@@ -3,7 +3,7 @@ package me.hsgamer.morefoworld.listener;
 import io.github.projectunified.minelib.plugin.base.BasePlugin;
 import io.papermc.paper.threadedregions.scheduler.EntityScheduler;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
-import me.earthme.luminol.api.entity.player.PostPlayerRespawnEvent;
+import com.destroystokyo.paper.event.entity.EntityAddToWorldEvent;
 import me.hsgamer.morefoworld.config.RespawnConfig;
 import me.hsgamer.morefoworld.config.WorldSpawnConfig;
 import org.bukkit.Bukkit;
@@ -89,7 +89,22 @@ class RespawnListenerTest {
     }
 
     private void respawn() {
-        listener.onPostRespawn(new PostPlayerRespawnEvent(player));
+        listener.onAddedToWorld(new EntityAddToWorldEvent(player, world));
+    }
+
+    @Test
+    void ordinaryArrivalDoesNotTeleportAndDeadArrivalDoesNotConsumeRequest() throws Exception {
+        respawn();
+        verifyNoInteractions(scheduler);
+        listener.onDeath(death);
+        when(player.isDead()).thenReturn(true);
+        respawn();
+        verifyNoInteractions(scheduler);
+        assertEquals(1, pending().size());
+        when(player.isDead()).thenReturn(false);
+        respawn();
+        callback.accept(task);
+        verify(player).teleportAsync(any(Location.class));
     }
 
     private Map<?, ?> pending() throws Exception {

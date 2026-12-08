@@ -8,7 +8,7 @@ plugins {
 }
 
 group = 'me.hsgamer'
-version = '1.16.0-jiujiu-respawnfix1'
+version = '1.16.0-jiujiu-respawnfix2'
 def snapshot = false
 description = 'A preference world manager for Folia'
 
@@ -71,7 +71,7 @@ dependencies {
         compileOnly("io.canvasmc.canvas:canvas-api:1.21.11-R0.1-SNAPSHOT")
     }
 
-    // Luminol/Shiroha API providing PostPlayerRespawnEvent; never bundled.
+    // Optional target API for compile/test only; the arrival hook is a Paper event.
     if (providers.gradleProperty('respawnApiJar').isPresent()) {
         compileOnly files(providers.gradleProperty('respawnApiJar').get())
         testImplementation files(providers.gradleProperty('respawnApiJar').get())
