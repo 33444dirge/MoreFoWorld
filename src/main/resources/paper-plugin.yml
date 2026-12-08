@@ -6,3 +6,9 @@ load: POSTWORLD
 authors: [ HSGamer ]
 description: '${description}'
 folia-supported: true
+dependencies:
+  server:
+    MythicDungeons:
+      load: BEFORE
+      required: false
+      join-classpath: true

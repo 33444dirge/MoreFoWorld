@@ -33,3 +33,7 @@ gradle-app.setting
 
 # run-server
 run/
+
+# Local server/plugin inputs are build dependencies, never public source artifacts.
+dependencies/*.jar
+logs/

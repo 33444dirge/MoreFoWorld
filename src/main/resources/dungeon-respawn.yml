@@ -1,0 +1,7 @@
+# 仅供 Shiroha/Folia 26.2 与 MythicDungeons 2.0.1 的重生兼容。
+# 只接管正在进行的副本，不修改主城、床或重生锚的正常规则。
+enabled: true
+# 复活后校正精确坐标的延迟，范围 1～20 tick；不能设为 0。
+delay-ticks: 1
+# 记录本次副本重生目标及完成结果，排查后可关闭。
+debug: true

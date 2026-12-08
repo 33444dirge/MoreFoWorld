@@ -161,7 +161,7 @@ public class RespawnListener implements ListenerComponent {
     }
 
     // Waiting requests retain coordinates, not worlds or players.
-    private record Target(UUID world, double x, double y, double z, float yaw, float pitch) {
+    static record Target(UUID world, double x, double y, double z, float yaw, float pitch) {
         static Target of(Location location) {
             return new Target(location.getWorld().getUID(), location.getX(), location.getY(), location.getZ(),
                     location.getYaw(), location.getPitch());
